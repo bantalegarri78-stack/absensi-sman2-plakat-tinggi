@@ -1,0 +1,448 @@
+Berikut kode aplikasi web lengkap Absensi Siswa Siswi SMAN 2 Plakat Tinggi (menggunakan HTML, CSS, dan JavaScript tanpa server, data tersimpan otomatis di localStorage browser).
+Cara Pakai
+ * Salin kode di bawah ke file bernama index.html.
+ * Buka index.html di browser (Chrome, Edge, atau Firefox).
+ * Login menggunakan akun contoh guru/admin (guru@sman2pt.sch.id / 123456) atau masuk sebagai Mode Siswa.
+Kode Lengkap (index.html)
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Absensi Siswa Siswi - SMAN 2 Plakat Tinggi</title>
+  <style>
+    :root {
+      --primary: #1b5e20;
+      --primary-light: #2e7d32;
+      --accent: #f9a825;
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --hadir: #dcfce7;
+      --hadir-text: #166534;
+      --sakit: #fef9c3;
+      --sakit-text: #854d0e;
+      --izin: #e0f2fe;
+      --izin-text: #075985;
+      --alfa: #fee2e2;
+      --alfa-text: #991b1b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    /* Login View */
+    .login-wrapper {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: linear-gradient(135deg, var(--primary), #0d3b12);
+    }
+    .login-card {
+      background: var(--card);
+      width: 100%;
+      max-width: 400px;
+      border-radius: 14px;
+      padding: 28px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.2);
+    }
+    .school-badge {
+      display: inline-block;
+      background: #e8f5e9;
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .login-card h1 { font-size: 20px; margin-bottom: 4px; }
+    .login-card p { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+
+    .form-group { margin-bottom: 14px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      background: #fff;
+    }
+    input:focus, select:focus { outline: 2px solid var(--primary-light); border-color: transparent; }
+
+    .btn {
+      width: 100%;
+      padding: 10px 14px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-light); }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      margin-top: 8px;
+    }
+    .btn-outline:hover { background: #f9fafb; }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 12px; text-align: center; }
+
+    /* Dashboard View */
+    #appView { display: none; }
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header h2 { font-size: 17px; }
+    header small { display: block; opacity: 0.85; font-size: 12px; }
+    .header-actions { display: flex; align-items: center; gap: 10px; }
+    .btn-sm {
+      padding: 7px 12px;
+      font-size: 12px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .btn-logout { background: rgba(255,255,255,0.15); color: #fff; }
+    .btn-export { background: var(--accent); color: #111827; }
+
+    .container { max-width: 1000px; margin: 20px auto; padding: 0 16px; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .stat-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .stat-box span { font-size: 12px; color: var(--muted); }
+    .stat-box strong { display: block; font-size: 22px; margin-top: 4px; }
+
+    .toolbar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+      align-items: center;
+    }
+    .toolbar > * { flex: 1 1 180px; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); font-size: 14px; }
+    th { background: #f9fafb; font-size: 12px; text-transform: uppercase; color: var(--muted); }
+
+    .status-group { display: flex; gap: 6px; flex-wrap: wrap; }
+    .status-btn {
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .status-btn.active-Hadir { background: var(--hadir); color: var(--hadir-text); border-color: var(--hadir-text); }
+    .status-btn.active-Sakit { background: var(--sakit); color: var(--sakit-text); border-color: var(--sakit-text); }
+    .status-btn.active-Izin { background: var(--izin); color: var(--izin-text); border-color: var(--izin-text); }
+    .status-btn.active-Alfa { background: var(--alfa); color: var(--alfa-text); border-color: var(--alfa-text); }
+
+    .add-student {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 14px;
+      background: #fafafa;
+      border-top: 1px solid var(--border);
+    }
+    .add-student input, .add-student select { flex: 1 1 150px; }
+    .add-student button { flex: 0 0 auto; width: auto; padding: 10px 16px; }
+  </style>
+</head>
+<body>
+
+  <!-- HALAMAN LOGIN -->
+  <section id="loginView" class="login-wrapper">
+    <div class="login-card">
+      <div class="school-badge">SMAN 2 PLAKAT TINGGI</div>
+      <h1>Login Absensi Siswa</h1>
+      <p>Masuk untuk mencatat atau memantau kehadiran siswa siswi.</p>
+
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="email">Email / NIS</label>
+          <input type="text" id="email" placeholder="guru@sman2pt.sch.id" required />
+        </div>
+        <div class="form-group">
+          <label for="password">Kata Sandi</label>
+          <input type="password" id="password" placeholder="••••••" required />
+        </div>
+        <button type="submit" class="btn btn-primary">Masuk</button>
+      </form>
+
+      <button type="button" id="studentDemoBtn" class="btn btn-outline">
+        Masuk sebagai Siswa (Lihat Rekap)
+      </button>
+
+      <div class="hint">
+        Akun Guru/Admin: <strong>guru@sman2pt.sch.id</strong> / <strong>123456</strong>
+      </div>
+    </div>
+  </section>
+
+  <!-- HALAMAN UTAMA ABSENSI -->
+  <section id="appView">
+    <header>
+      <div>
+        <h2>ABSENSI SISWA SISWI — SMAN 2 PLAKAT TINGGI</h2>
+        <small id="userRoleLabel">Login sebagai: -</small>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="exportBtn" class="btn-sm btn-export">Export CSV</button>
+        <button type="button" id="logoutBtn" class="btn-sm btn-logout">Keluar</button>
+      </div>
+    </header>
+
+    <div class="container">
+      <div class="stats">
+        <div class="stat-box"><span>Total Siswa</span><strong id="statTotal">0</strong></div>
+        <div class="stat-box"><span>Hadir</span><strong id="statHadir" style="color:var(--hadir-text)">0</strong></div>
+        <div class="stat-box"><span>Sakit</span><strong id="statSakit" style="color:var(--sakit-text)">0</strong></div>
+        <div class="stat-box"><span>Izin</span><strong id="statIzin" style="color:var(--izin-text)">0</strong></div>
+        <div class="stat-box"><span>Alfa</span><strong id="statAlfa" style="color:var(--alfa-text)">0</strong></div>
+      </div>
+
+      <div class="toolbar">
+        <div>
+          <label for="dateInput">Tanggal Absen</label>
+          <input type="date" id="dateInput" />
+        </div>
+        <div>
+          <label for="classFilter">Filter Kelas</label>
+          <select id="classFilter">
+            <option value="ALL">Semua Kelas</option>
+            <option value="X IPA 1">X IPA 1</option>
+            <option value="XI IPS 1">XI IPS 1</option>
+            <option value="XII IPA 1">XII IPA 1</option>
+          </select>
+        </div>
+        <div>
+          <label for="searchInput">Cari Nama / NIS</label>
+          <input type="text" id="searchInput" placeholder="Ketik nama atau NIS..." />
+        </div>
+      </div>
+
+      <div class="card">
+        <table>
+          <thead>
+            <tr>
+              <th>NIS</th>
+              <th>Nama Siswa</th>
+              <th>Kelas</th>
+              <th>Status Kehadiran</th>
+            </tr>
+          </thead>
+          <tbody id="studentTableBody"></tbody>
+        </table>
+
+        <form id="addStudentForm" class="add-student">
+          <input type="text" id="newNis" placeholder="NIS" required />
+          <input type="text" id="newName" placeholder="Nama lengkap siswa" required />
+          <select id="newClass">
+            <option value="X IPA 1">X IPA 1</option>
+            <option value="XI IPS 1">XI IPS 1</option>
+            <option value="XII IPA 1">XII IPA 1</option>
+          </select>
+          <button type="submit" class="btn btn-primary">+ Tambah Siswa</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const STORAGE_STUDENTS = 'sman2pt_students_v1';
+    const STORAGE_ATTENDANCE = 'sman2pt_attendance_v1';
+
+    const defaultStudents = [
+      { nis: '2026001', name: 'Ahmad Fauzi', kelas: 'X IPA 1' },
+      { nis: '2026002', name: 'Rina Marlina', kelas: 'X IPA 1' },
+      { nis: '2026003', name: 'Dedi Kurniawan', kelas: 'XI IPS 1' },
+      { nis: '2026004', name: 'Putri Wulandari', kelas: 'XII IPA 1' }
+    ];
+
+    let students = JSON.parse(localStorage.getItem(STORAGE_STUDENTS)) || defaultStudents;
+    let attendance = JSON.parse(localStorage.getItem(STORAGE_ATTENDANCE)) || {};
+    let currentRole = null; // 'admin' | 'student'
+
+    const loginView = document.getElementById('loginView');
+    const appView = document.getElementById('appView');
+    const dateInput = document.getElementById('dateInput');
+    const classFilter = document.getElementById('classFilter');
+    const searchInput = document.getElementById('searchInput');
+    const tableBody = document.getElementById('studentTableBody');
+    const addStudentForm = document.getElementById('addStudentForm');
+
+    dateInput.valueAsDate = new Date();
+
+    function saveData() {
+      localStorage.setItem(STORAGE_STUDENTS, JSON.stringify(students));
+      localStorage.setItem(STORAGE_ATTENDANCE, JSON.stringify(attendance));
+    }
+
+    function enterApp(role, labelText) {
+      currentRole = role;
+      document.getElementById('userRoleLabel').textContent = 'Login sebagai: ' + labelText;
+      addStudentForm.style.display = role === 'admin' ? 'flex' : 'none';
+      loginView.style.display = 'none';
+      appView.style.display = 'block';
+      render();
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const email = document.getElementById('email').value.trim();
+      const pass = document.getElementById('password').value.trim();
+
+      if (email === 'guru@sman2pt.sch.id' && pass === '123456') {
+        enterApp('admin', 'Guru / Admin (' + email + ')');
+      } else {
+        alert('Email atau kata sandi salah. Gunakan guru@sman2pt.sch.id / 123456 atau klik Masuk sebagai Siswa.');
+      }
+    });
+
+    document.getElementById('studentDemoBtn').addEventListener('click', () => {
+      enterApp('student', 'Siswa (Mode Baca)');
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      currentRole = null;
+      appView.style.display = 'none';
+      loginView.style.display = 'flex';
+    });
+
+    function getStatus(nis) {
+      const tgl = dateInput.value;
+      return (attendance[tgl] && attendance[tgl][nis]) || 'Hadir';
+    }
+
+    function setStatus(nis, status) {
+      if (currentRole !== 'admin') return;
+      const tgl = dateInput.value;
+      if (!attendance[tgl]) attendance[tgl] = {};
+      attendance[tgl][nis] = status;
+      saveData();
+      render();
+    }
+
+    function render() {
+      const selectedClass = classFilter.value;
+      const keyword = searchInput.value.toLowerCase().trim();
+
+      const filtered = students.filter((s) => {
+        const matchClass = selectedClass === 'ALL' || s.kelas === selectedClass;
+        const matchSearch = s.name.toLowerCase().includes(keyword) || s.nis.toLowerCase().includes(keyword);
+        return matchClass && matchSearch;
+      });
+
+      let counts = { Hadir: 0, Sakit: 0, Izin: 0, Alfa: 0 };
+      tableBody.innerHTML = '';
+
+      filtered.forEach((s) => {
+        const st = getStatus(s.nis);
+        counts[st] = (counts[st] || 0) + 1;
+
+        const tr = document.createElement('tr');
+        const buttonsHtml = ['Hadir', 'Sakit', 'Izin', 'Alfa']
+          .map((label) => {
+            const activeClass = st === label ? `active-${label}` : '';
+            const disabledAttr = currentRole !== 'admin' ? 'disabled' : '';
+            return `<button type="button" class="status-btn ${activeClass}" ${disabledAttr} onclick="setStatus('${s.nis}', '${label}')">${label}</button>`;
+          })
+          .join('');
+
+        tr.innerHTML = `
+          <td>${s.nis}</td>
+          <td><strong>${s.name}</strong></td>
+          <td>${s.kelas}</td>
+          <td><div class="status-group">${buttonsHtml}</div></td>
+        `;
+        tableBody.appendChild(tr);
+      });
+
+      document.getElementById('statTotal').textContent = filtered.length;
+      document.getElementById('statHadir').textContent = counts.Hadir;
+      document.getElementById('statSakit').textContent = counts.Sakit;
+      document.getElementById('statIzin').textContent = counts.Izin;
+      document.getElementById('statAlfa').textContent = counts.Alfa;
+    }
+
+    addStudentForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (currentRole !== 'admin') return;
+      const nis = document.getElementById('newNis').value.trim();
+      const name = document.getElementById('newName').value.trim();
+      const kelas = document.getElementById('newClass').value;
+
+      if (students.some((s) => s.nis === nis)) {
+        alert('NIS sudah terdaftar.');
+        return;
+      }
+
+      students.push({ nis, name, kelas });
+      saveData();
+      addStudentForm.reset();
+      render();
+    });
+
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const tgl = dateInput.value;
+      const rows = [['Tanggal', 'NIS', 'Nama Siswa', 'Kelas', 'Status']];
+      students.forEach((s) => {
+        rows.push([tgl, s.nis, `"${s.name}"`, s.kelas, getStatus(s.nis)]);
+      });
+      const csv = rows.map((r) => r.join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `absensi-sman2-plakat-tinggi-${tgl}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    dateInput.addEventListener('change', render);
+    classFilter.addEventListener('change', render);
+    searchInput.addEventListener('input', render);
+  </script>
+</body>
+</html>
