@@ -1,9 +1,4 @@
-Berikut kode aplikasi web lengkap Absensi Siswa Siswi SMAN 2 Plakat Tinggi (menggunakan HTML, CSS, dan JavaScript tanpa server, data tersimpan otomatis di localStorage browser).
-Cara Pakai
- * Salin kode di bawah ke file bernama index.html.
- * Buka index.html di browser (Chrome, Edge, atau Firefox).
- * Login menggunakan akun contoh guru/admin (guru@sman2pt.sch.id / 123456) atau masuk sebagai Mode Siswa.
-Kode Lengkap (index.html)
+(index.html)
 <!DOCTYPE html>
 <html lang="id">
 <head>
